@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Merit &amp; Co · First Try</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 0; padding: 48px 24px; text-align: center; }
+  .box { max-width: 460px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  p { font-size: 16px; line-height: 1.5; }
+  button { font-size: 16px; padding: 12px 22px; border: 0; border-radius: 6px; background: #12355b; color: #fff; cursor: pointer; }
+  a { color: #12355b; }
+</style>
+</head>
+<body>
+<div class="box" id="box">
+  <h1>Merit &amp; Co · First Try</h1>
+  <p id="msg">Un momento…</p>
+</div>
+<script>
+// Page de redirection de la campagne email First Try.
+// 1. Elle signale le clic au Google Sheet (web app Apps Script), en arrière-plan, sans données personnelles.
+// 2. Elle envoie la personne vers la bonne destination. Les destinations sont fixées ici : le lien ne peut pas les changer.
+var WEBAPP = 'https://script.google.com/macros/s/AKfycbx1K9W8bjoMl0rugglCV096HIh-vOWlM1F6CNJIO19p9MSnuZmpC5TrJ3GEFHqHMfuZxw/exec';
+var DEST = {
+  cta: 'https://calendly.com/badmaevalubsana/reunion-first-try-merit-co',
+  form: {
+    partners: 'https://docs.google.com/forms/d/e/1FAIpQLSdKNQFr9qP7WVpqJjyDvcy_wAO28XvN79u70MWEY_l6J4xu4A/viewform',
+    companies: 'https://docs.google.com/forms/d/e/1FAIpQLSeQWfDXlYVLPShkE7iV6KaLYvvh1kFeNMLqD7pZv06byBljnA/viewform'
+  },
+  video: {
+    partners: 'https://drive.google.com/file/d/1PSUBgbwK86HxKgJoj6B4CSijoG5tMUhC/view',
+    companies: ''
+  },
+  home: 'https://first-try-merit-co.netlify.app/'
+};
+
+var q = new URLSearchParams(location.search);
+var id = (q.get('id') || '').replace(/[^A-Za-z0-9_-]/g, '');
+var t = q.get('t') || 'cta';
+var c = q.get('c') === 'companies' ? 'companies' : 'partners';
+var v = q.get('v') === 'video' ? 'video' : 'novideo';
+var k = (q.get('k') || '').replace(/[^a-z]/g, '');
+
+function beacon(params) {
+  var url = WEBAPP + '?b=1&id=' + encodeURIComponent(id) + '&' + params;
+  try {
+    // credentials 'omit' : évite l'erreur Google quand le navigateur a plusieurs comptes connectés.
+    fetch(url, { mode: 'no-cors', credentials: 'omit', keepalive: true });
+  } catch (e) {
+    new Image().src = url;
+  }
+}
+
+function go(url) {
+  setTimeout(function () { location.replace(url); }, 350);
+}
+
+if (t === 'unsub') {
+  var es = c === 'companies';
+  document.getElementById('msg').textContent = es
+    ? '¿Desea dejar de recibir nuestros mensajes?'
+    : '¿Queréis dejar de recibir nuestros mensajes?';
+  var b = document.createElement('button');
+  b.textContent = es ? 'Sí, darme de baja' : 'Sí, darnos de baja';
+  b.onclick = function () {
+    beacon('a=u');
+    document.getElementById('msg').textContent = es
+      ? 'Hecho. No volveremos a escribirles. Gracias, y disculpen la molestia.'
+      : 'Hecho. No volveremos a escribiros. Gracias, y perdón por la molestia.';
+    b.remove();
+  };
+  document.getElementById('box').appendChild(b);
+} else {
+  var dest = DEST.home;
+  if (t === 'cta') {
+    dest = DEST.cta + '?utm_source=email&utm_medium=email&utm_campaign=' + c +
+      '&utm_content=' + v + '&utm_term=' + k;
+  } else if (t === 'form') {
+    dest = DEST.form[c];
+  } else if (t === 'video') {
+    dest = DEST.video[c] || DEST.home;
+  }
+  if (id) beacon('a=c&t=' + encodeURIComponent(t));
+  document.getElementById('msg').innerHTML = 'Un momento… <a href="' + dest + '">continuar</a>';
+  go(dest);
+}
+</script>
+</body>
+</html>
